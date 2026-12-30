@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Редактор портфолио</title>
 <style>body{font:16px system-ui;max-width:760px;margin:auto;padding:24px;background:#f4f4f0}input,textarea,button{box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit}input,textarea,label{display:block;width:100%;margin:8px 0}article{padding:18px;background:white;margin:20px 0;border-radius:16px}button{cursor:pointer;margin:4px}footer{position:sticky;bottom:0;background:#f4f4f0;padding:12px 0}#save{background:black;color:white}a{color:inherit}</style>
 <a href="../">← На сайт</a><h1>Редактор портфолио</h1>
-<p>Для публикации нужен <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">токен GitHub</a> с правом Contents → Read and write только для portfol. Токен действует в редакторе до перезагрузки страницы.</p>
+<p>Для публикации нужен <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">токен GitHub</a> с правом Contents → Read and write только для portfol. Редактор не сохраняет токен после перезагрузки. Скрытые кейсы и удалённые материалы остаются в истории публичного репозитория.</p>
 <input id="key" type="password" placeholder="Токен GitHub" autocomplete="off">
 <main></main><footer><button id="save" disabled>Опубликовать</button><output></output></footer>
 <script type="module">
@@ -11,9 +11,28 @@ let data,sha,dirty=false
 function button(parent,text,fn){
  const b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn();dirty=true;render()};parent.append(b)
 }
+function upload(parent,obj,k,i){
+ const f=document.createElement('input')
+ f.type='file';f.accept=k==='cv'?'application/pdf':'image/jpeg,image/png,image/webp,image/gif'
+ f.onchange=async()=>{
+ const file=f.files[0];if(!file)return
+ const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','application/pdf':'pdf'}[file.type]
+ if(!key.value||!ext||file.size>8000000){status.textContent='Проверьте токен и формат файла. Максимум 8 МБ.';f.value='';return}
+ if(!confirm('Загрузить файл в публичный репозиторий? Он будет доступен сразу, даже если вы скроете кейс.')){f.value='';return}
+ main.inert=true;save.disabled=true;status.textContent='Загружаю…'
+ try{
+ const path='img/'+crypto.randomUUID()+'.'+ext
+ const content=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file)})
+ const r=await fetch(api.replace('content.json',path),{method:'PUT',headers:{Authorization:'Bearer '+key.value,'Content-Type':'application/json'},body:JSON.stringify({message:'Добавлен файл',content,branch:'main'})})
+ if(!r.ok)throw Error('GitHub '+r.status)
+ obj[k]=i.value=path;dirty=true;status.textContent='Файл загружен. Опубликуйте правки.'
+ }catch(e){status.textContent=e.message}finally{main.inert=false;save.disabled=false}
+ }
+ parent.append(f)
+}
 function field(parent,obj,k,label,long=false){
  const l=document.createElement('label'),i=document.createElement(long?'textarea':'input')
- l.textContent=label;i.value=obj[k]||'';i.oninput=()=>{obj[k]=i.value;dirty=true};l.append(i);parent.append(l)
+ l.textContent=label;i.value=obj[k]||'';i.oninput=()=>{obj[k]=i.value;dirty=true};l.append(i);parent.append(l);if(Array.isArray(obj)||["cv","home","bird"].includes(k))upload(parent,obj,k,i)
 }
 function render(){
  main.replaceChildren()
@@ -27,7 +46,7 @@ function render(){
  field(a,c,'detail','Подробности · заголовок и текст на отдельных строках',true)
  field(a,c,'title','Название кейса');field(a,c,'text','Описание',true)
  a.append('Works · 1 — обложка, 2 — иллюстрация, с 3 — начало слайдера. R&D · галерея.')
- c.images.forEach((url,j)=>{field(a,c.images,j,'Слайд '+(j+1)+' · ссылка HTTPS');button(a,'Удалить слайд '+(j+1),()=>c.images.splice(j,1))})
+ c.images.forEach((url,j)=>{field(a,c.images,j,'Слайд '+(j+1)+' · ссылка HTTPS');if(j)button(a,'← Раньше',()=>c.images.splice(j-1,0,...c.images.splice(j,1)));button(a,'Удалить слайд '+(j+1),()=>c.images.splice(j,1))})
  button(a,'+ Слайд',()=>c.images.push(''))
  if(n)button(a,'↑ Поднять',()=>data.cases.splice(n-1,0,...data.cases.splice(n,1)))
  button(a,'Удалить кейс',()=>{if(confirm('Удалить кейс?'))data.cases.splice(n,1)})
