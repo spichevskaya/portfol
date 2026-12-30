@@ -1,0 +1,54 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Редактор портфолио</title>
+<style>body{font:16px system-ui;max-width:760px;margin:auto;padding:24px;background:#f4f4f0}input,textarea,button{box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit}input,textarea,label{display:block;width:100%;margin:8px 0}article{padding:18px;background:white;margin:20px 0;border-radius:16px}button{cursor:pointer;margin:4px}footer{position:sticky;bottom:0;background:#f4f4f0;padding:12px 0}#save{background:black;color:white}a{color:inherit}</style>
+<a href="../">← На сайт</a><h1>Редактор портфолио</h1>
+<p>Для публикации нужен <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">токен GitHub</a> с правом Contents → Read and write только для portfol. Токен действует в редакторе до перезагрузки страницы.</p>
+<input id="key" type="password" placeholder="Токен GitHub" autocomplete="off">
+<main></main><footer><button id="save" disabled>Опубликовать</button><output></output></footer>
+<script type="module">
+const api='https://api.github.com/repos/spichevskaya/portfol/contents/content.json'
+const main=document.querySelector('main'), save=document.querySelector('#save'), status=document.querySelector('output')
+let data,sha,dirty=false
+function button(parent,text,fn){
+ const b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn();dirty=true;render()};parent.append(b)
+}
+function field(parent,obj,k,label,long=false){
+ const l=document.createElement('label'),i=document.createElement(long?'textarea':'input')
+ l.textContent=label;i.value=obj[k]||'';i.oninput=()=>{obj[k]=i.value;dirty=true};l.append(i);parent.append(l)
+}
+function render(){
+ main.replaceChildren()
+ for(const [k,l] of Object.entries({name:'Имя',title:'Заголовок',intro:'О себе',contact:'Контакт (email)'}))field(main,data,k,l,k==='intro')
+ for(const k of ['home','bird','cv','instagram','behance','linkedin','telegram'])field(main,data,k,k+' · HTTPS')
+ data.cases.forEach((c,n)=>{
+ const a=document.createElement('article');main.append(a)
+ button(a,c.rd?'Перенести в Works':'Перенести в R&D',()=>c.rd=!c.rd)
+ button(a,c.draft?'Показать на сайте':'Скрыть с сайта',()=>c.draft=!c.draft)
+ field(a,c,'year','Год');field(a,c,'category','Категория')
+ field(a,c,'detail','Подробности · заголовок и текст на отдельных строках',true)
+ field(a,c,'title','Название кейса');field(a,c,'text','Описание',true)
+ a.append('Works · 1 — обложка, 2 — иллюстрация, с 3 — начало слайдера. R&D · галерея.')
+ c.images.forEach((url,j)=>{field(a,c.images,j,'Слайд '+(j+1)+' · ссылка HTTPS');button(a,'Удалить слайд '+(j+1),()=>c.images.splice(j,1))})
+ button(a,'+ Слайд',()=>c.images.push(''))
+ if(n)button(a,'↑ Поднять',()=>data.cases.splice(n-1,0,...data.cases.splice(n,1)))
+ button(a,'Удалить кейс',()=>{if(confirm('Удалить кейс?'))data.cases.splice(n,1)})
+ })
+ button(main,'+ Кейс',()=>data.cases.push({title:'',text:'',images:[]}))
+}
+window.onbeforeunload=e=>{if(dirty)e.preventDefault()}
+save.onclick=async()=>{
+ if(!key.value)return status.textContent='Введите токен'
+ if(data.cases.some(c=>!c.title.trim()||c.images.some(u=>!u.startsWith('img/')&&!/^https:\/\//.test(u))))return status.textContent='Проверьте названия и ссылки'
+ save.disabled=true;main.inert=true
+ try{
+ const content=btoa(Array.from(new TextEncoder().encode(JSON.stringify(data,null,2)),b=>String.fromCharCode(b)).join(''))
+ const r=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+key.value,'Content-Type':'application/json'},body:JSON.stringify({message:'Обновление портфолио',content,sha,branch:'main'})})
+ if(!r.ok)throw Error(r.status===409?'Конфликт изменений. Скопируйте правки и обновите страницу.':'Ошибка GitHub '+r.status+'. Проверьте права токена.')
+ sha=(await r.json()).content.sha;dirty=false;status.textContent='Сохранено. Дождитесь сборки GitHub Pages.'
+ }catch(e){status.textContent=e.message}finally{save.disabled=false;main.inert=false}
+}
+try{
+ const r=await fetch(api+'?ref=main',{cache:'no-store'})
+ if(!r.ok)throw Error()
+ const f=await r.json();sha=f.sha;data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content),x=>x.charCodeAt(0))));render();save.disabled=false
+}catch{status.textContent='Не удалось загрузить данные GitHub'}
+</script></html>

@@ -1,0 +1,12 @@
+{
+"name":"this is sofia","title":"communication designer",
+"intro":"I'm interested in the point where a strong idea becomes a distinct visual language. I care equally about what a piece of design communicates, how it behaves and how it makes people feel.\nMy practice moves between typography, CGI, editorial design and generative graphics. I prefer choosing the medium according to the idea rather than building an idea around a familiar medium.",
+"contact":"sofiapichevskaya@mail.ru","cv":"","instagram":"https://www.instagram.com/s.pichevskaya/","behance":"","linkedin":"","telegram":"https://t.me/s_pichevskaya",
+"cases":[
+{"title":"fotodepartament","year":"2025","category":"cultural institution","text":"visual identity built around the idea of photography as a way of framing reality","detail":"question\nA new visual identity built around the idea of photography as a way of framing reality.\ninsight\nA new visual identity built around the idea of photography as a way of framing reality.\nviewfinder\nA new visual identity built around the idea of photography as a way of framing reality.\nsystem\nA new visual identity built around the idea of photography as a way of framing reality.","images":["img/cover.webp","img/fd.webp","img/type.webp"]},
+{"title":"incident in action","year":"2025","category":"print design, visual research","draft":true,"images":[]},
+{"rd":true,"title":"nakamura trumpet","year":"2026","category":"cgi practice","text":"audio device inspired by magnificent Takuya nakamura","images":["img/0.webp","img/1.webp","img/2.webp","img/3.webp","img/4.webp","img/5.webp","img/6.webp","img/7.webp"]},
+{"rd":true,"title":"cubric","year":"2026","category":"motion practice","text":"broken rubics cube in 2.5D motion","images":["img/8.webp"]},
+{"rd":true,"title":"digital messs","year":"2025","category":"vibe coding practice","images":["img/9.webp"]},
+{"rd":true,"title":"cubric","year":"2026","category":"touchdesigner practice","text":"broken rubics cube in 2.5D motion","images":["img/10.webp"]}
+]}
