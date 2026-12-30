@@ -7,7 +7,7 @@ function pic(parent,url,alt,cls=''){
  const i=add(parent,'img','',cls);i.src=url;i.alt=alt;i.loading='lazy';return i
 }
 function link(parent,label,url){
- const a=add(parent,'a',label);if(/^(https:\/\/|img\/|mailto:|mailto:|#)/.test(url))a.href=url;return a
+ const a=add(parent,'a',label);if(/^(https:\/\/|img\/|mailto:|#)/.test(url))a.href=url;return a
 }
 function slider(a,c){
  const box=add(a,'div','','slider'),urls=[...c.images.slice(2),...c.images.slice(0,2)]
@@ -37,7 +37,7 @@ function render(){
  if(d.cv){add(bio,'br');add(bio,'br');link(bio,'download cv',d.cv).className='cv'}
  const social=add(main,'div','','social')
  for(const [k,v] of Object.entries({instagram:'s.pichevskaya',behance:'sonya pichevskaya',linkedin:'sofia pichevskaya',telegram:'s_pichevskaya',mail:d.contact})){
- const url=k==='mail'&&v?'https:\/\/|img\/|mailto:'+v:d[k]
+ const url=k==='mail'&&v?'mailto:'+v:d[k]
  if(v||url)add(link(social,k,url||''),'small',v)
  }
  pic(main,d.bird||'img/bird.webp','','bird')
