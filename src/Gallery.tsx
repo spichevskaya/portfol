@@ -94,13 +94,13 @@ export function Gallery({
   items,
   base,
   info,
-  rd = false,
+
   label,
 }: {
   items: Media[];
   base: string;
   info?: string;
-  rd?: boolean;
+
   label: string;
 }) {
   const [pos, set] = useState(0),
@@ -162,7 +162,7 @@ export function Gallery({
     !(t as Element).closest("button,a,dialog,video[controls],input");
   return (
     <div
-      className={"gallery " + (rd ? "studies" : "")}
+      className="gallery"
       role="region"
       aria-label={label}
       aria-roledescription="carousel"
@@ -210,43 +210,27 @@ export function Gallery({
           move(e.clientX - rect.left > rect.width / 2 ? 1 : -1);
         }}
       >
-        {rd ? (
-          <div className="strip" key={idx}>
-            {(n === 1 ? [0] : [-1, 0, 1]).map((j) => (
-              <div key={j} className="study" aria-hidden={j !== 0}>
-                <Asset
-                  m={media(idx + j)}
-                  base={base}
-                  loop
-                  active={j === 0}
-                  eager
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          items.map((m, i) => {
-            let active = idx === i,
-              dist = Math.abs(i - idx);
-            return (
-              <div
-                className={
-                  "slide " +
-                  (active ? "current " : "") +
-                  (direction < 0 ? "back " : "") +
-                  (m.src === "art/horn.webp" ? "horn" : "")
-                }
-                key={i}
-                aria-hidden={!active}
-                inert={!active}
-              >
-                {(dist <= 1 || dist === n - 1) && (
-                  <Asset base={base} m={m} active={active} eager />
-                )}
-              </div>
-            );
-          })
-        )}
+        {items.map((m, i) => {
+          let active = idx === i,
+            dist = Math.abs(i - idx);
+          return (
+            <div
+              className={
+                "slide " +
+                (active ? "current " : "") +
+                (direction < 0 ? "back " : "") +
+                (m.src === "art/horn.webp" ? "horn" : "")
+              }
+              key={i}
+              aria-hidden={!active}
+              inert={!active}
+            >
+              {(dist <= 1 || dist === n - 1) && (
+                <Asset base={base} m={m} active={active} eager />
+              )}
+            </div>
+          );
+        })}
         {info && (
           <>
             <button

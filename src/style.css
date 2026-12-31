@@ -309,9 +309,9 @@ footer a,
   min-height: 240px;
 }
 .strip {
-  display: flex;
-  justify-content: center;
-  gap: clamp(4px, 0.32vw, 8px);
+  position: relative;
+  --spacing: clamp(4px, 0.32vw, 8px);
+  gap: var(--spacing);
   height: 100%;
 }
 .study {
@@ -462,7 +462,7 @@ footer a,
     max-width: 100%;
   }
   .strip {
-    gap: 6px;
+    --spacing: 6px;
   }
   .studies .dots {
     margin-top: 24px;
@@ -501,27 +501,13 @@ footer a,
       opacity: 0;
     }
   }
-  .drawing {
-    animation: fade 580ms var(--ease);
-  }
+
   .pending {
     opacity: 0;
   }
   .pending.seen {
     opacity: 1;
     animation: reveal 600ms var(--ease);
-  }
-  .strip {
-    animation: fade 340ms var(--ease);
-  }
-  ::view-transition-old(root) {
-    animation: fade 180ms reverse both;
-  }
-  ::view-transition-new(root) {
-    animation: enter 440ms var(--ease) both;
-  }
-  ::view-transition-group(menu) {
-    animation: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -663,22 +649,6 @@ footer button:hover,
 .study > * {
   object-fit: cover;
 }
-.study:has([src$="f298.webp"]) {
-  background: #970000;
-}
-.study:has([src$="f296.webp"]) {
-  background: #211c1c;
-}
-.study img:is([src$="f298.webp"], [src$="f296.webp"]) {
-  width: auto;
-  margin: auto;
-}
-.study[aria-hidden="true"] img[src$="f298.webp"] {
-  margin-right: 0;
-}
-.study[aria-hidden="true"] img[src$="f296.webp"] {
-  margin-left: 0;
-}
 @media (min-width: 801px) and (min-height: 441px) {
   :root {
     --text: clamp(16px, 1.157407vw, 25px);
@@ -707,7 +677,7 @@ footer button:hover,
     height: min(57.8125vw, calc(100svh - var(--foot) - 4.57vw - 44px));
   }
   .strip {
-    gap: var(--rim);
+    --spacing: var(--rim);
   }
   .studies .dots {
     margin-top: 0;
@@ -821,13 +791,12 @@ header {
   right: env(safe-area-inset-right);
   top: calc(15px + env(safe-area-inset-top));
   z-index: 10;
-  background: #e7e7e7;
-  mix-blend-mode: exclusion;
+  background: #181818;
+  color: #fff;
   width: 65px;
   min-height: 155px;
   font-size: 15px;
   line-height: 1;
-  view-transition-name: menu;
 }
 .brand {
   display: block;
@@ -835,6 +804,7 @@ header {
   padding: 6px 6px 0;
 }
 .brand img {
+  filter: brightness(0) invert(1);
   width: 39px;
   height: 46px;
   object-fit: contain;
@@ -975,6 +945,7 @@ header nav a:hover,
     padding: 6px;
   }
   .brand img {
+    filter: brightness(0) invert(1);
     width: 26px;
     height: 31px;
   }
@@ -1019,13 +990,6 @@ header nav a:hover,
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hello,
-  .down {
-    animation: enter 520ms var(--ease) both;
-  }
-  .down {
-    animation-delay: 110ms;
-  }
   html:has(#work),
   html:has(.case) {
     scroll-snap-type: y mandatory;
@@ -1051,5 +1015,54 @@ header nav a:hover,
   }
   .pending.seen:is(article, .piece) {
     animation: fade 440ms var(--ease);
+  }
+}
+
+.reel-filters {
+  position: absolute;
+  pointer-events: none;
+}
+.studies .stage {
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+.studies .stage:active {
+  cursor: grabbing;
+}
+.strip {
+  pointer-events: none;
+}
+.study {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  background: #e6e6e6;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+.study .study-number {
+  position: absolute;
+  width: auto;
+  height: auto;
+  font-size: clamp(42px, min(7.5vw, 11svh), 144px);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: -0.07em;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+}
+.study img + .study-number,
+.study video + .study-number {
+  font-size: 16px;
+  left: 14px;
+  top: 14px;
+  color: white;
+  mix-blend-mode: difference;
+}
+@media (max-width: 800px) {
+  .study .study-number:only-child {
+    font-size: min(18vw, 10svh);
   }
 }

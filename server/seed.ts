@@ -111,21 +111,10 @@ export const initial: Data = {
     links: [],
   },
   works: projects,
-  studies: ["f294", "f296", "f298"].map((k, i) => ({
-    ...work(k, ["Nakamura trumpet", "Cubric", "Sculpture"][i], [k], ""),
+  studies: Array.from({ length: 7 }, (_, i) => ({
+    ...work("rd-" + (i + 1), String(i + 1).padStart(2, "0"), [], ""),
     blocks: [
-      {
-        kind: "image",
-        text: "",
-        media: [
-          {
-            src: "art/" + k + ".webp",
-            alt: ["Green trumpet", "Geometric study", "Gold sculpture on red"][
-              i
-            ],
-          },
-        ],
-      },
+      { kind: "image", text: "", media: [{ src: "art/gray-rd.svg", alt: "" }] },
     ],
   })),
 };
@@ -133,4 +122,11 @@ initial.library = [...initial.works, ...initial.studies].flatMap((p) =>
   [p.cover, ...p.blocks.flatMap((b) => b.media.map((m) => m.src))]
     .filter((src): src is string => !!src && !src.includes("gray"))
     .map((src, i) => ({ src, name: p.title + " · " + (i + 1) })),
+);
+
+initial.library.push(
+  ...["f294", "f296", "f298"].map((id, i) => ({
+    src: "art/" + id + ".webp",
+    name: ["Nakamura trumpet", "Cubric", "Sculpture"][i],
+  })),
 );

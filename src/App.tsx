@@ -1,3 +1,4 @@
+import { Reel } from "./Reel";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Gallery, Asset } from "./Gallery";
@@ -57,6 +58,7 @@ export function App({
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
+    if (path === "/") return;
     const reveal = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -81,7 +83,7 @@ export function App({
     if (preview) return;
     history.scrollRestoration = "manual";
     const reduce = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
-    let last = 0;
+
     function navigate(url: URL, pop = false) {
       const next = "/" + url.pathname.slice(base.length).replace(/\/$/, "");
       const same = next === path;
@@ -105,15 +107,7 @@ export function App({
             ?.focus({ preventScroll: true });
         }
       }
-      if (
-        !same &&
-        !reduce() &&
-        document.startViewTransition &&
-        performance.now() - last > 450
-      ) {
-        document.startViewTransition(change);
-        last = performance.now();
-      } else change();
+      change();
     }
     function click(e: MouseEvent) {
       const a = (e.target as Element).closest("a");
@@ -325,9 +319,7 @@ export function App({
         {rd && (
           <section className="rd">
             <h1>{s.rd}</h1>
-            <Gallery
-              label="R&D"
-              rd
+            <Reel
               items={studies.flatMap((e) => e.blocks.flatMap((b) => b.media))}
               base={base}
             />
