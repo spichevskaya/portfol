@@ -1,3 +1,4 @@
+import { useDock } from "./useDock";
 import { Reel } from "./Reel";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -31,6 +32,7 @@ export function App({
   }
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const header = useRef<HTMLElement>(null);
+  useDock(header);
   const home = path === "/",
     rd = path === "/rd",
     about = path === "/about";
@@ -245,7 +247,7 @@ export function App({
   }
   return (
     <>
-      <header ref={header}>
+      <header ref={header} onDragStart={(e) => e.preventDefault()}>
         <a className="brand" href={base} aria-label="Home">
           <img src={base + s.logo} alt="" />
         </a>

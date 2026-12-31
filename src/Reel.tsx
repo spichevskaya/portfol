@@ -97,11 +97,16 @@ export function Reel({ items, base }: { items: Media[]; base: string }) {
       if (gesture !== "press") return;
       gesture = "spin";
       let last = performance.now();
+      const start = at;
+      let rightward = 0;
       function advance(now: number) {
         const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
         speed = Math.min(19, speed + dt * 34);
-        if (!motion.matches) draw(at - speed * dt, speed);
+        // Keep the travel below half a card per frame. Otherwise repeated
+        // edges appear to run backwards on slower screens.
+        rightward += Math.min(0.38, speed * dt);
+        if (!motion.matches) draw(start - rightward, speed);
         frame = requestAnimationFrame(advance);
       }
       frame = requestAnimationFrame(advance);
