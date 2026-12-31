@@ -10,8 +10,7 @@ import { html, sitemap } from "./render";
 import { visible, findPage, type Data } from "../src/model";
 import { schema } from "./schema";
 import { setupPublicKey } from "./setup";
-import { initial as previous } from "./legacy";
-import { initial } from "./seed";
+import { migrate } from "./migrate";
 
 export type Storage = {
   read: (k: string) => Promise<{ bytes: Uint8Array; etag: string } | null>;
@@ -248,12 +247,7 @@ export async function handle(req: Request, db: Storage, ip = "local") {
     return json({ id, src: complete ? file : undefined });
   }
   const { v, tag } = await read("content"),
-    data: Data =
-      !v?.data ||
-      (!v.migrated &&
-        JSON.stringify(v.data) === JSON.stringify(schema.parse(previous)))
-        ? initial
-        : v.data,
+    data: Data = migrate(v),
     live = visible(data, path);
   const published = path.startsWith("/media/")
     ? JSON.stringify({

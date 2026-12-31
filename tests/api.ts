@@ -114,3 +114,18 @@ assert.equal((await call("/api/draft", { data }, false)).status, 401);
 console.log(
   "Password recovery, previews, unpublished changes, link-only, trash, restore and redirects OK",
 );
+import { migrate } from "../server/migrate";
+import { initial as previous } from "../server/legacy";
+import { schema } from "../server/schema";
+const old = schema.parse(previous);
+old.works.push({
+  ...old.works[0],
+  published: false,
+  id: "private",
+  slug: "private",
+});
+const migrated = migrate({ data: old });
+assert.equal(migrated.works.length, 7);
+assert.equal(migrated.works.at(-1)?.id, "private");
+old.site.title = "Custom";
+assert.equal(migrate({ data: old }).works.length, 3);
