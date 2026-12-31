@@ -715,3 +715,60 @@ footer a,
     animation: none !important;
   }
 }
+/* Reserve the corner occupied by the hosting plan's fixed badge. */
+@media (min-width: 801px) and (min-height: 441px) {
+  footer {
+    padding-right: max(var(--gap), 210px);
+    padding-top: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 800px), (max-height: 440px) {
+  :root {
+    --foot: calc(108px + env(safe-area-inset-bottom));
+  }
+  footer {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .studies .stage {
+    height: min(130vw, calc(100svh - var(--edge) - 6svh - 208px));
+  }
+  .studies .dots {
+    margin-top: 10px;
+  }
+  .work .stage {
+    max-height: max(310px, calc(100svh - 419px));
+  }
+  .synopsis {
+    margin-top: clamp(35px, 8.2svh, 85px);
+  }
+}
+@media (max-width: 440px) {
+  .down {
+    bottom: 59px;
+  }
+}
+@media (max-width: 360px) and (max-height: 640px) {
+  .original {
+    width: 74svh;
+    top: 55%;
+  }
+  .intro {
+    padding-top: calc(var(--edge) - 10px);
+  }
+  .rd h1 {
+    font-size: 20px;
+    margin-bottom: 24px;
+  }
+}
+@media (max-width: 800px), (max-height: 440px) {
+  .work .stage {
+    width: 100%;
+  }
+  .work {
+    min-height: 100svh;
+  }
+  .work .dots {
+    padding-bottom: 64px;
+  }
+}

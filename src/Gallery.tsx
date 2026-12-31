@@ -29,6 +29,13 @@ export function Asset({
     io.observe(v);
     return () => io.disconnect();
   }, [active, loop, m.src]);
+  const width = (
+    {
+      "art/photo.webp": 2100,
+      "art/horn.webp": 1458,
+      "art/mess.webp": 1080,
+    } as Record<string, number>
+  )[m.src];
   return isVideo(m.src) ? (
     <video
       ref={ref}
@@ -43,6 +50,25 @@ export function Asset({
   ) : (
     <img
       src={base + m.src}
+      srcSet={
+        width
+          ? base +
+            m.src.replace(".webp", "-sm.webp") +
+            " 800w, " +
+            base +
+            m.src +
+            " " +
+            width +
+            "w"
+          : undefined
+      }
+      sizes={
+        width
+          ? m.src === "art/photo.webp"
+            ? "(max-width:800px) 193vw, 90vw"
+            : "(max-width:800px) 100vw, 44vw"
+          : undefined
+      }
       alt={m.alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"

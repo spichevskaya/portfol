@@ -86,7 +86,7 @@ export function App({
       if (!pop) {
         history.replaceState({ ...history.state, y: prevY }, "");
         if (!same || location.hash !== url.hash)
-          history.pushState({ from: path, y: 0 }, "", url);
+          history.pushState({ from: path }, "", url);
       }
       const y = pop ? history.state?.y : undefined;
       function change() {

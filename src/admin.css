@@ -177,3 +177,6 @@
     flex-basis: 100%;
   }
 }
+.cms {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}

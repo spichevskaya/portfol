@@ -89,7 +89,23 @@ async function matrix(sizes) {
       if (name === "home") metrics.push([width, m.metrics]);
       if (name === "work") assert.equal(m.nav, "work");
       checks.push([width, height, name]);
-      await p.mouse.move(1, 1);
+      if (name === "home" || name === "about" || name === "rd") {
+        const target = name === "home" ? ".down" : ".email";
+        const covered = await p.locator(target).evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return (
+            y + height <= innerHeight &&
+            [0.2, 0.5, 0.85].some(
+              (f) =>
+                !el.contains(
+                  document.elementFromPoint(x + width * f, y + height / 2),
+                ),
+            )
+          );
+        });
+        assert(!covered, "overlap: " + name + " " + width);
+      }
+      await p.mouse.move(-5, -5);
       if ([390, 1440, 320, 1728].includes(width))
         await p.screenshot({ path: out + "/" + width + "-" + name + ".png" });
     };
