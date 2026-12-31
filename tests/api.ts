@@ -33,7 +33,11 @@ const setup = randomBytes(32).toString("hex"),
 process.env.SETUP_HASH = hash(setup);
 assert.equal((await call("/api/content")).status, 401);
 assert.equal((await call("/api/login", { password })).status, 401);
-const r = await call("/api/login", { setup, password });
+const r = await call("/api/login", {
+  setup,
+  password,
+  email: "owner@example.org",
+});
 assert.equal(r.status, 200);
 cookie = r.headers.get("set-cookie")!.split(";")[0];
 const { data, tag } = await (await call("/api/content")).json();
@@ -59,4 +63,54 @@ assert.equal((await call("/api/logout", {})).status, 200);
 assert.equal((await call("/api/content")).status, 401);
 console.log(
   "Authentication, drafts, conflicts, publish, sitemap and logout OK",
+);
+const email = "owner@example.org";
+const backup = (await r.json()).backup;
+const login = await call("/api/login", { email, password, recovery: backup });
+assert.equal(login.status, 200);
+cookie = login.headers.get("set-cookie")!.split(";")[0];
+assert.equal(
+  (await call("/api/login", { email, password, recovery: backup })).status,
+  401,
+);
+let rev = (await (await call("/api/content")).json()).tag;
+async function commit(method = "content") {
+  const result = await call("/api/" + method, { tag: rev, data });
+  assert.equal(result.status, 200);
+  rev = (await result.json()).tag;
+}
+const entry = data.works.at(-1);
+entry.title = "UNPUBLISHED";
+await commit("draft");
+assert(!(await (await call("/")).text()).includes(entry.title));
+assert(
+  (
+    await (
+      await call("/api/preview", { data, route: "/work/test-entry" })
+    ).json()
+  ).html.includes(entry.title),
+);
+entry.state = "link";
+await commit();
+assert(!(await (await call("/")).text()).includes(entry.title));
+assert(!(await (await call("/sitemap.xml")).text()).includes("test-entry"));
+assert((await (await call("/work/test-entry")).text()).includes("noindex"));
+for (const state of ["hidden", "public", "trash", "draft", "public"]) {
+  entry.state = state;
+  entry.published = state === "public";
+  await commit();
+  assert.equal(
+    (await call("/work/test-entry")).status,
+    entry.published ? 200 : 404,
+  );
+}
+entry.slug = "renamed";
+await commit();
+assert.equal(
+  (await call("/work/test-entry")).headers.get("location"),
+  "/work/renamed",
+);
+assert.equal((await call("/api/draft", { data }, false)).status, 401);
+console.log(
+  "Password recovery, previews, unpublished changes, link-only, trash, restore and redirects OK",
 );

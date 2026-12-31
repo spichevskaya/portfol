@@ -15,9 +15,14 @@ const font = src
 const item = z.object({
   src: src.regex(/\.(png|jpe?g|webp|gif|avif|svg|mp4|webm)$/),
   alt: text,
+  poster: optional,
+  focus: z.number().min(0).max(100).optional(),
   caption: text.optional(),
 });
 const block = z.object({
+  hidden: z.boolean().optional(),
+  space: z.number().min(0).max(240).optional(),
+  dark: z.boolean().optional(),
   kind: z.enum(["image", "video", "group", "slider", "text"]),
   text,
   media: z.array(item).max(100),
@@ -29,6 +34,10 @@ const entry = z.object({
     .string()
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
     .max(120),
+  heading: text.optional(),
+  state: z.enum(["link", "hidden", "trash", "draft", "public"]).optional(),
+  page: z.boolean().optional(),
+  nav: z.boolean().optional(),
   published: z.boolean(),
   year: text.optional(),
   category: text.optional(),
@@ -54,6 +63,7 @@ const collection = z
   );
 export const schema = z
   .object({
+    library: z.array(z.object({ src, name: text, small: optional })).optional(),
     works: collection,
     studies: collection,
     site: z.object({
@@ -90,10 +100,10 @@ export const schema = z
     for (const p of [...d.works, ...d.studies])
       if (p.published) {
         if (
-          (!p.blocks.length && !p.cover) ||
-          p.blocks.some((b) =>
-            b.kind === "text" ? !b.text.trim() : !b.media.length,
-          )
+          (!p.blocks.some((b) => !b.hidden) && !p.cover) ||
+          p.blocks
+            .filter((b) => !b.hidden)
+            .some((b) => (b.kind === "text" ? !b.text.trim() : !b.media.length))
         )
           ctx.addIssue({
             code: "custom",

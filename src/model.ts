@@ -1,5 +1,15 @@
-export type Media = { src: string; alt: string; caption?: string };
+export type Media = {
+  src: string;
+  alt: string;
+  small?: string;
+  caption?: string;
+  poster?: string;
+  focus?: number;
+};
 export type Block = {
+  hidden?: boolean;
+  space?: number;
+  dark?: boolean;
   kind: "image" | "video" | "group" | "slider" | "text";
   text: string;
   media: Media[];
@@ -8,6 +18,10 @@ export type Entry = {
   id: string;
   title: string;
   slug: string;
+  heading?: string;
+  state?: "link" | "hidden" | "trash" | "draft" | "public";
+  page?: boolean;
+  nav?: boolean;
   published: boolean;
   year?: string;
   category?: string;
@@ -48,13 +62,35 @@ export type Site = {
   rdTitle?: string;
   rdSummary?: string;
 };
-export type Data = { site: Site; works: Entry[]; studies: Entry[] };
+export type Data = {
+  library?: { src: string; name: string; small?: string }[];
+  site: Site;
+  works: Entry[];
+  studies: Entry[];
+};
 export const isVideo = (u: string) => /\.(mp4|webm|mov)$/i.test(u);
-export function visible(d: Data): Data {
+export function visible(d: Data, path = ""): Data {
+  const filter = (p: Entry) =>
+    p.published &&
+    (!p.state ||
+      p.state === "public" ||
+      (p.state === "link" && path === "/work/" + p.slug));
+  const clean = (p: Entry) => ({
+    ...p,
+    blocks: p.blocks
+      .filter((b) => !b.hidden)
+      .map((b) => ({
+        ...b,
+        media: b.media.map((m) => ({
+          ...m,
+          small: d.library?.find((x) => x.src === m.src)?.small,
+        })),
+      })),
+  });
   return {
-    ...d,
-    works: d.works.filter((p) => p.published),
-    studies: d.studies.filter((p) => p.published),
+    site: d.site,
+    works: d.works.filter(filter).map(clean),
+    studies: d.studies.filter(filter).map(clean),
   };
 }
 export function findPage(d: Data, path: string) {

@@ -5,7 +5,9 @@ export function Cursor() {
     const el = ref.current!,
       html = document.documentElement,
       q = matchMedia("(pointer:fine) and (hover:hover)");
+    let frame = 0;
     const hide = () => {
+      cancelAnimationFrame(frame);
       el.style.visibility = "hidden";
       html.classList.remove("custom");
       el.classList.remove("pressed");
@@ -19,14 +21,21 @@ export function Cursor() {
         t.closest("input,textarea,[contenteditable],video[controls]")
       )
         return hide();
-      el.style.transform =
-        "translate3d(" + (e.clientX - 9) + "px," + (e.clientY - 9) + "px,0)";
-      el.classList.toggle(
-        "over",
-        !!t.closest("a,button,[data-gallery],dialog"),
-      );
-      el.style.visibility = "visible";
-      html.classList.add("custom");
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        el.style.transform =
+          "translate3d(" +
+          (e.clientX - 8.207) +
+          "px," +
+          (e.clientY - 8.207) +
+          "px,0)";
+        el.classList.toggle(
+          "over",
+          !!t.closest("a,button,[data-gallery],dialog"),
+        );
+        el.style.visibility = "visible";
+        html.classList.add("custom");
+      });
     }
     const down = () => el.classList.add("pressed"),
       up = () => el.classList.remove("pressed");
@@ -47,8 +56,14 @@ export function Cursor() {
     };
   }, []);
   return (
-    <svg ref={ref} className="cursor" aria-hidden="true" width="18" height="18">
-      <rect width="18" height="18" rx="6.5" fill="white" />
+    <svg
+      ref={ref}
+      className="cursor"
+      aria-hidden="true"
+      width="16.414"
+      height="16.414"
+    >
+      <rect width="16.414" height="16.414" rx="6" fill="white" />
     </svg>
   );
 }

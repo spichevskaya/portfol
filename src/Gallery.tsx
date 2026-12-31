@@ -29,16 +29,20 @@ export function Asset({
     io.observe(v);
     return () => io.disconnect();
   }, [active, loop, m.src]);
-  const width = (
-    {
-      "art/photo.webp": 2100,
-      "art/horn.webp": 1458,
-      "art/mess.webp": 1080,
-    } as Record<string, number>
-  )[m.src];
+  const width =
+    /^art\/f(21|33|45|57|70|96|116|191|193|197|207|227|247)\.webp$/.test(m.src)
+      ? 1698
+      : (
+          {
+            "art/photo.webp": 2100,
+            "art/horn.webp": 1458,
+            "art/mess.webp": 1080,
+          } as Record<string, number>
+        )[m.src];
   return isVideo(m.src) ? (
     <video
       ref={ref}
+      poster={m.poster ? base + m.poster : undefined}
       controls={!loop}
       muted={loop}
       loop={loop}
@@ -51,25 +55,30 @@ export function Asset({
     <img
       src={base + m.src}
       srcSet={
-        width
-          ? base +
-            m.src.replace(".webp", "-sm.webp") +
-            " 800w, " +
-            base +
-            m.src +
-            " " +
-            width +
-            "w"
-          : undefined
+        m.small
+          ? base + m.small + " 800w, " + base + m.src + " 1800w"
+          : width
+            ? base +
+              m.src.replace(".webp", "-sm.webp") +
+              " 800w, " +
+              base +
+              m.src +
+              " " +
+              width +
+              "w"
+            : undefined
       }
       sizes={
-        width
-          ? m.src === "art/photo.webp"
-            ? "(max-width:800px) 193vw, 90vw"
-            : "(max-width:800px) 100vw, 44vw"
-          : undefined
+        width === 1698
+          ? "100vw"
+          : width
+            ? m.src === "art/photo.webp"
+              ? "(max-width:800px) 193vw, 90vw"
+              : "(max-width:800px) 100vw, 44vw"
+            : undefined
       }
       alt={m.alt}
+      style={{ objectPosition: "50% " + (m.focus ?? 50) + "%" }}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       draggable={false}

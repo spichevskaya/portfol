@@ -1,4 +1,5 @@
 import {
+  verify,
   randomBytes,
   randomUUID,
   createHash,
@@ -8,6 +9,8 @@ import {
 import { html, sitemap } from "./render";
 import { visible, findPage, type Data } from "../src/model";
 import { schema } from "./schema";
+import { setupPublicKey } from "./setup";
+import { initial as previous } from "./legacy";
 import { initial } from "./seed";
 
 export type Storage = {
@@ -95,8 +98,14 @@ export async function handle(req: Request, db: Storage, ip = "local") {
       (v ? 43200 : 0) +
       (u.protocol === "https:" ? "; Secure" : ""),
   });
-  const owner = async () =>
-    token && (await read("session/" + hash(token))).v?.until > Date.now();
+  const owner = async () => {
+    if (!token) return false;
+    const session = (await read("session/" + hash(token))).v;
+    return (
+      session?.until > Date.now() &&
+      session.salt === (await read("owner")).v?.salt
+    );
+  };
   const body = async () => {
     if (!req.headers.get("content-type")?.includes("application/json"))
       return {};
@@ -107,8 +116,8 @@ export async function handle(req: Request, db: Storage, ip = "local") {
       { v: count } = await read(key);
     if (count?.until > Date.now() && count.n >= 8)
       return fail("Повторите через 10 минут", 429);
-    const { password, setup } = await body();
-    let { v: account } = await read("owner");
+    const { password, setup, email, recovery } = await body();
+    let { v: account, tag: accountTag } = await read("owner");
     const invalid = async () => {
       await put(key, {
         n: count?.until > Date.now() ? count.n + 1 : 1,
@@ -122,23 +131,50 @@ export async function handle(req: Request, db: Storage, ip = "local") {
       password.length > 200
     )
       return invalid();
-    if (!account) {
-      if (
-        !process.env.SETUP_HASH ||
-        typeof setup !== "string" ||
-        !safe(hash(setup), process.env.SETUP_HASH)
+    if (
+      typeof email !== "string" ||
+      email.length > 254 ||
+      !/^\S+@\S+\.\S+$/.test(email)
+    )
+      return invalid();
+    const address = email.toLowerCase();
+    let backup;
+    if (!account || recovery) {
+      if (!account) {
+        if (
+          typeof setup !== "string" ||
+          (!(
+            process.env.SETUP_HASH && safe(hash(setup), process.env.SETUP_HASH)
+          ) &&
+            !(
+              u.hostname === "sofia-pichevskaya.netlify.app" &&
+              verify(
+                null,
+                Buffer.from("sofia-pichevskaya:first-owner:v1"),
+                setupPublicKey,
+                Buffer.from(setup, "base64url"),
+              )
+            ))
+        )
+          return invalid();
+      } else if (
+        account.email !== address ||
+        typeof recovery !== "string" ||
+        !account.backup ||
+        !safe(hash(recovery), account.backup)
       )
         return invalid();
       const salt = secret();
-      if (
-        !(await put(
-          "owner",
-          { salt, pass: scryptSync(password, salt, 64).toString("hex") },
-          "",
-        ))
-      )
-        return invalid();
+      backup = secret();
+      account = {
+        email: address,
+        backup: hash(backup),
+        salt,
+        pass: scryptSync(password, salt, 64).toString("hex"),
+      };
+      if (!(await put("owner", account, accountTag))) return invalid();
     } else if (
+      address !== account.email ||
       !safe(
         scryptSync(password, account.salt, 64).toString("hex"),
         account.pass,
@@ -147,8 +183,11 @@ export async function handle(req: Request, db: Storage, ip = "local") {
       return invalid();
     await put(key, { n: 0, until: 0 });
     const sid = secret();
-    await put("session/" + hash(sid), { until: Date.now() + 43200000 });
-    return json({ ok: true }, 200, cookie(sid));
+    await put("session/" + hash(sid), {
+      salt: account.salt,
+      until: Date.now() + 43200000,
+    });
+    return json({ ok: true, backup }, 200, cookie(sid));
   }
   if (path === "/api/initialize" && post) {
     const { setup, data } = await body();
@@ -209,9 +248,22 @@ export async function handle(req: Request, db: Storage, ip = "local") {
     return json({ id, src: complete ? file : undefined });
   }
   const { v, tag } = await read("content"),
-    data: Data = v?.data || initial,
-    live = visible(data);
-  const published = JSON.stringify(live);
+    data: Data =
+      !v?.data ||
+      (!v.migrated &&
+        JSON.stringify(v.data) === JSON.stringify(schema.parse(previous)))
+        ? initial
+        : v.data,
+    live = visible(data, path);
+  const published = path.startsWith("/media/")
+    ? JSON.stringify({
+        ...live,
+        works: data.works
+          .filter((p) => p.published && p.state === "link")
+          .map((p) => ({ ...p, blocks: p.blocks.filter((b) => !b.hidden) }))
+          .concat(live.works),
+      })
+    : "";
   if (path.startsWith("/media/")) {
     const file = path.slice(1);
     if (
@@ -261,8 +313,43 @@ export async function handle(req: Request, db: Storage, ip = "local") {
       headers,
     });
   }
+  if (path === "/api/preview" && post) {
+    const { data: raw, route } = await body();
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success || typeof route !== "string")
+      return fail("Проверьте поля и заполните блоки");
+    return json({ html: html(visible(parsed.data, route), route, u.origin) });
+  }
+  if (path === "/api/draft" && post) {
+    const input = await body();
+    if (input.tag !== tag)
+      return fail("Черновик изменён в другой вкладке", 409);
+    if (!input.data || JSON.stringify(input.data).length > 750000)
+      return fail("Проверьте объём черновика");
+    if (
+      !(await put(
+        "content",
+        {
+          ...v,
+          migrated: true,
+          history: v?.history || [],
+          data,
+          draft: input.data,
+        },
+        tag,
+      ))
+    )
+      return fail("Конфликт версий", 409);
+    return json({ tag: (await read("content")).tag });
+  }
   if (path === "/api/content") {
-    if (!post) return json({ data, tag, history: v?.history || [] });
+    if (!post)
+      return json({
+        data: v?.draft || data,
+        draft: !!v?.draft,
+        tag,
+        history: v?.history || [],
+      });
     const input = await body();
     if (input.tag !== tag)
       return fail(
@@ -286,10 +373,20 @@ export async function handle(req: Request, db: Storage, ip = "local") {
       0,
       25,
     );
+    const redirects: Record<string, string> = { ...v?.redirects };
+    for (const entry of data.works) {
+      const next = parsed.data.works.find((n) => n.id === entry.id);
+      if (entry.published && next && entry.slug !== next.slug)
+        redirects[entry.slug] = entry.id;
+    }
     const version = "versions/" + history[0];
     if (
       !(await put(version, data, "")) ||
-      !(await put("content", { history, data: parsed.data }, tag))
+      !(await put(
+        "content",
+        { migrated: true, redirects, history, data: parsed.data },
+        tag,
+      ))
     )
       return fail("Конфликт версий. Обновите страницу.", 409);
     return json({ tag: (await read("content")).tag, history });
@@ -307,6 +404,22 @@ export async function handle(req: Request, db: Storage, ip = "local") {
     return new Response(sitemap(live, origin), {
       headers: { "content-type": "application/xml" },
     });
+  if (
+    path.startsWith("/work/") &&
+    !data.works.some((p) => path === "/work/" + p.slug)
+  ) {
+    const dest = live.works.find((p) => p.id === v?.redirects?.[path.slice(6)]);
+    if (dest)
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: "/work/" + dest.slug,
+          "cache-control": "no-store",
+        },
+      });
+  }
+  if (path === "/work/trumpet" && !data.works.some((p) => p.slug === "trumpet"))
+    return new Response(null, { status: 302, headers: { location: "/rd" } });
   const admin = path === "/admin";
   return new Response(html(live, path, origin, "/", admin), {
     status: admin || findPage(live, path).ok ? 200 : 404,

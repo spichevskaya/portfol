@@ -18,7 +18,16 @@ export function App({
   const [path, route] = useState(initial),
     [scrolled, scroll] = useState(false);
   const { ok, project } = findPage(data, path),
-    current = project || works[0];
+    list = works.filter((w) => !w.page && w.state !== "link"),
+    current = project || list[0];
+  const [notice, setNotice] = useState("");
+  const timer = useRef<number>(0);
+  function pending(name: string) {
+    window.clearTimeout(timer.current);
+    setNotice(name + " — coming soon");
+    timer.current = window.setTimeout(() => setNotice(""), 1800);
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const header = useRef<HTMLElement>(null);
   const home = path === "/",
     rd = path === "/rd",
@@ -27,9 +36,11 @@ export function App({
     ? "r&d"
     : about
       ? "about"
-      : project || scrolled
-        ? "work"
-        : "";
+      : project?.page
+        ? project.title
+        : project || scrolled || home
+          ? "work"
+          : "";
   const to = (p: string) => base + p.slice(1);
   const workY = () => document.getElementById("work")?.offsetTop || 0;
   useEffect(() => {
@@ -93,7 +104,10 @@ export function App({
         flushSync(() => route(next));
         const dest = y ?? (toWork ? workY() : 0);
         window.scrollTo({
-          top: dest,
+          top:
+            toWork && !pop
+              ? Math.max(0, dest - (innerWidth <= 800 ? 62 : 0))
+              : dest,
           behavior: same && !reduce() && !pop ? "smooth" : "instant",
         });
         if (!same) {
@@ -127,6 +141,7 @@ export function App({
         !a.href.startsWith(location.origin + base)
       )
         return;
+      if (project?.state === "link") return;
       e.preventDefault();
       const url = new URL(a.href);
       if (project && url.hash === "#work" && history.state?.from === "/") {
@@ -146,66 +161,106 @@ export function App({
   useEffect(() => {
     if (!preview) document.title = titleFor(data, path);
   }, [path]);
-  function renderWork(w: Entry) {
-    const blocks = w.cover
-      ? [
-          {
-            kind: "slider",
-            media: [{ src: w.cover, alt: w.title, caption: "" }],
-            text: "",
-          },
-          ...w.blocks,
-        ]
-      : w.blocks;
+  function projectList() {
     return (
-      <section
-        id="work"
-        className={"work " + (home ? "reveal" : "")}
-        aria-label="Work"
-      >
-        <nav className="selector" aria-label="Projects">
-          {works.map((p) => (
-            <a
-              key={p.id}
-              href={to("/work/" + p.slug)}
-              aria-current={p === w ? "page" : undefined}
-            >
-              {p.title}
-            </a>
-          ))}
-        </nav>
-        <article key={w.id}>
-          <div className="synopsis">
-            <h2>
-              <a href={to("/work/" + w.slug)}>{w.title}</a>
-            </h2>
-            <p>{w.description}</p>
-          </div>
-          {blocks.map((b, i) => (
-            <div className={i ? "block reveal" : "primary"} key={i}>
-              {b.kind === "text" ? (
-                <p>{b.text}</p>
-              ) : b.kind === "slider" || (!i && b.media.length === 1) ? (
-                <Gallery
-                  base={base}
-                  label={w.title}
-                  items={b.media}
-                  info={i === 0 ? w.info : undefined}
-                />
-              ) : (
-                <div className={b.kind === "group" ? "group" : ""}>
-                  {b.media.map((m, j) => (
-                    <figure key={j}>
-                      <Asset base={base} m={m} />
-                      {m.caption && <figcaption>{m.caption}</figcaption>}
-                    </figure>
+      <section id="work" aria-label="Work">
+        {list.map((w) => {
+          const cover = w.cover || w.blocks.flatMap((b) => b.media)[0]?.src;
+          const body = (
+            <>
+              <div className="work-meta">
+                <h2>
+                  {w.title}
+                  <small>{w.year}</small>
+                </h2>
+                <div>
+                  {w.category?.split(",").map((c, i) => (
+                    <span key={i}>{c.trim()}</span>
                   ))}
                 </div>
+              </div>
+              {cover && (
+                <div className="cover">
+                  <Asset base={base} m={{ src: cover, alt: w.title }} loop />
+                </div>
               )}
-            </div>
-          ))}
-        </article>
+            </>
+          );
+          return (
+            <article className="reveal" key={w.id}>
+              {w.blocks.length ? (
+                <a href={to("/work/" + w.slug)}>{body}</a>
+              ) : (
+                body
+              )}
+            </article>
+          );
+        })}
       </section>
+    );
+  }
+  function renderWork(w: Entry) {
+    const blocks = w.blocks.length
+      ? w.blocks
+      : w.cover
+        ? [
+            {
+              kind: "image",
+              media: [{ src: w.cover, alt: w.title }],
+              text: "",
+            } as import("./model").Block,
+          ]
+        : [];
+    return (
+      <article className="case">
+        <h1>
+          <a href={base + "#work"} aria-label="Back to work">
+            go back
+          </a>
+          {w.heading || w.title}
+        </h1>
+        {w.description && <p>{w.description}</p>}
+        {blocks.map((b, i) => (
+          <div
+            key={i}
+            className="piece reveal"
+            style={{
+              marginTop: b.space,
+              background: b.dark ? "#1e201d" : undefined,
+              color: b.dark ? "white" : undefined,
+            }}
+          >
+            {b.kind === "text" ? (
+              <p>{b.text}</p>
+            ) : b.kind === "slider" ? (
+              <Gallery base={base} label={w.title} items={b.media} />
+            ) : (
+              <div className={b.kind === "group" ? "group" : ""}>
+                {b.media.map((m, j) => (
+                  <figure key={j}>
+                    <Asset base={base} m={m} eager={!i} />
+                    {m.caption && <figcaption>{m.caption}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            )}
+            {!i && w.info && (
+              <div className="notes">
+                {w.info.split("\n\n").map((note, j) => {
+                  const [key, ...lines] = note.split("\n");
+                  return (
+                    <div key={j}>
+                      <span>{key}</span>
+                      <p>{lines.join("\n")}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ))}
+        {w.credits && <p>{w.credits}</p>}
+      </article>
     );
   }
   return (
@@ -219,12 +274,17 @@ export function App({
             ["about", "/about"],
             ["r&d", "/rd"],
             ["work", "/#work"],
+            ...works
+              .filter((p) => p.page && p.nav && p.state !== "link")
+              .map((p) => [p.title, "/work/" + p.slug]),
           ].map(([name, url]) => (
             <a
               key={name}
               data-label={name}
               href={to(url)}
-              aria-current={active === name ? "page" : undefined}
+              aria-current={
+                active === name || path === url ? "page" : undefined
+              }
             >
               <span>{name}</span>
             </a>
@@ -233,7 +293,9 @@ export function App({
       </header>
       <main tabIndex={-1} key={path}>
         {home && (
-          <section className="intro">
+          <section
+            className={"intro " + (s.hero === "art/f4.webp" ? "ink" : "")}
+          >
             <div
               className={
                 "drawing " + (s.hero === "art/hero.png" ? "original" : "")
@@ -256,11 +318,16 @@ export function App({
             )}
           </section>
         )}
-        {(home || project) && current && renderWork(current)}
+        {home && current && projectList()}
+        {project && renderWork(project)}
         {about && (
           <section className="about">
             <h1 className="sr">About</h1>
-            {s.cv && (
+            {!s.cv ? (
+              <button className="cv" onClick={() => pending("CV")}>
+                download CV
+              </button>
+            ) : (
               <a
                 className="cv"
                 target="_blank"
@@ -292,24 +359,28 @@ export function App({
         )}
       </main>
       <footer>
-        <span>find me here</span>
-        {(["instagram", "telegram", "behance", "linkedin"] as const).map(
-          (k) =>
-            s[k] && (
-              <a key={k} href={s[k]}>
-                {k}
-              </a>
-            ),
+        {(["instagram", "telegram", "behance", "linkedin"] as const).map((k) =>
+          !s[k] ? (
+            <button key={k} onClick={() => pending(k)}>
+              {k === "linkedin" ? "linkedIn" : k}
+            </button>
+          ) : (
+            <a key={k} href={s[k]}>
+              {k === "linkedin" ? "linkedIn" : k}
+            </a>
+          ),
         )}
         {s.links.map((item, i) => (
           <a key={i} href={item.url}>
             {item.name}
           </a>
         ))}
-        <a className="email" href={"mailto:" + s.email}>
-          {s.email}
-        </a>
       </footer>
+      {notice && (
+        <div role="status" className="notice">
+          {notice}
+        </div>
+      )}
       {!preview && <Cursor />}
     </>
   );
