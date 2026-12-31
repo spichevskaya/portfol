@@ -647,7 +647,7 @@ function Settings({ s, refresh }: { s: Site; refresh: () => void }) {
           refresh();
         }}
       />
-      {s[k] && ["regular", "medium", "bold", "cv"].includes(k) && (
+      {s[k] && ["regular", "medium", "bold", "cv", "hero"].includes(k) && (
         <button
           onClick={() => {
             s[k] = "";
@@ -712,7 +712,7 @@ function Settings({ s, refresh }: { s: Site; refresh: () => void }) {
         + Ссылка
       </button>
       <h3>Оформление</h3>
-      {upload("logo", "Белый логотип на прозрачном фоне", ".svg")}
+      {upload("logo", "Чёрный логотип на прозрачном фоне", ".svg")}
       {upload("icon", "Значок вкладки")}
       <p>Загружайте только шрифты с веб-лицензией. Нужны три файла WOFF2.</p>
       {upload("regular", "Обычный 400", ".woff2")}

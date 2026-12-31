@@ -29,8 +29,11 @@ export function Asset({
     io.observe(v);
     return () => io.disconnect();
   }, [active, loop, m.src]);
-  const width =
-    /^art\/f(21|33|45|57|70|96|116|191|193|197|207|227|247)\.webp$/.test(m.src)
+  const width = /^art\/work[0-9]+\.webp$/.test(m.src)
+    ? 1526
+    : /^art\/f(21|33|45|57|70|96|116|191|193|197|207|227|247)\.webp$/.test(
+          m.src,
+        )
       ? 1698
       : (
           {
@@ -69,13 +72,15 @@ export function Asset({
             : undefined
       }
       sizes={
-        width === 1698
-          ? "100vw"
-          : width
-            ? m.src === "art/photo.webp"
-              ? "(max-width:800px) 193vw, 90vw"
-              : "(max-width:800px) 100vw, 44vw"
-            : undefined
+        width === 1526
+          ? "(max-width:800px) 96vw, 88.31vw"
+          : width === 1698
+            ? "100vw"
+            : width
+              ? m.src === "art/photo.webp"
+                ? "(max-width:800px) 193vw, 90vw"
+                : "(max-width:800px) 100vw, 44vw"
+              : undefined
       }
       alt={m.alt}
       style={{ objectPosition: "50% " + (m.focus ?? 50) + "%" }}

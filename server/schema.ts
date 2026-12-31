@@ -69,7 +69,7 @@ export const schema = z
     site: z.object({
       title,
       intro: text,
-      hero: img,
+      hero: img.or(z.literal("")),
       logo: img,
       icon: img,
       bio: text,

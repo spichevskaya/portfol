@@ -24,31 +24,19 @@ const work = (
 });
 
 const projects = [
-  [
-    "fotodepartament",
-    "Fotodepartament",
-    "2026",
-    "identity, cultural institution",
-    "21",
-  ],
-  [
-    "incident-in-action",
-    "Incident in action",
-    "2026",
-    "layout, visual research",
-    "33",
-  ],
-  ["dymshits-co", "Dymshits & co.", "2025", "consulting, identity", "45"],
-  ["daoshi", "Daoshi", "2024", "packaging, chinese tea", "57"],
-  ["okno", "Okno", "2024", "identity, fashion", "70"],
-  ["aa-calendar", "AA calendar", "2024", "print design, pro bono", "96"],
+  ["fotodepartament", "fotodepartament", "2026", "identity", "22"],
+  ["incident-in-action", "incident in action", "2026", "layout", "714"],
+  ["dymshits-co", "dymshits & co.", "2025", "identity", "710"],
+  ["okno", "okno", "2024", "identity", "735"],
+  ["aa-calendar", "AA calendar", "2024", "pro bono", "758"],
+  ["daoshi", "daoshi", "2024", "packaging", "769"],
 ].map(
   ([id, title, year, category, key]) =>
     ({
       ...work(id, title, [], ""),
       year,
       category,
-      cover: "art/f" + key + ".webp",
+      cover: "art/work" + key + ".webp",
       blocks: [],
     }) as Entry,
 );
@@ -84,7 +72,7 @@ fd.blocks = [
   text: "",
   media: row.map((i) => ({ src: "art/f" + i + ".webp", alt: labels.shift()! })),
 }));
-fd.heading = "fotodapertament";
+
 fd.info = ["Question", "Insight", "Viewfinder", "System", "Viewfinder"]
   .map(
     (k) =>
@@ -110,16 +98,16 @@ export const initial: Data = {
     title: "Yo, this is Sofi",
     intro:
       "I make visual identities, among other things that require an eye and a bit of nerve",
-    hero: "art/f4.webp",
-    logo: "art/union.svg",
-    icon: "art/union.svg",
+    hero: "",
+    logo: "art/sofi.svg",
+    icon: "art/sofi.svg",
     bio: "I'm interested in the point where a strong idea becomes a distinct visual language. I care equally about what a piece of design communicates, how it behaves and how it makes people feel.\n\nMy practice moves between typography, CGI, editorial design and generative graphics. I prefer choosing the medium according to the idea rather than building an idea around a familiar medium.",
     email: "sofiapichevskaya@mail.ru",
     rd: "untitled, unpublished but needed",
     seo: "Sofia Pichevskaya — Communication Designer",
     summary:
       "Visual identities, typography, CGI, editorial design and generative graphics by Sofia Pichevskaya.",
-    og: "art/f21.webp",
+    og: "art/work22.webp",
     links: [],
   },
   works: projects,

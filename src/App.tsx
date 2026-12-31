@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Gallery, Asset } from "./Gallery";
+import { useScreens, firstWork } from "./screens";
 import { Cursor } from "./Cursor";
 import { findPage, type Data, type Entry } from "./model";
 export function App({
@@ -15,8 +16,8 @@ export function App({
   preview?: boolean;
 }) {
   const { site: s, works, studies } = data;
-  const [path, route] = useState(initial),
-    [scrolled, scroll] = useState(false);
+  const [path, route] = useState(initial);
+  useScreens(path);
   const { ok, project } = findPage(data, path),
     list = works.filter((w) => !w.page && w.state !== "link"),
     current = project || list[0];
@@ -38,11 +39,11 @@ export function App({
       ? "about"
       : project?.page
         ? project.title
-        : project || scrolled || home
+        : project || home
           ? "work"
           : "";
   const to = (p: string) => base + p.slice(1);
-  const workY = () => document.getElementById("work")?.offsetTop || 0;
+
   useEffect(() => {
     const el = header.current!;
     const resize = () =>
@@ -56,13 +57,6 @@ export function App({
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    function spy() {
-      scroll(
-        path === "/" && workY() > 0 && scrollY >= workY() - innerHeight * 0.45,
-      );
-    }
-    spy();
-    window.addEventListener("scroll", spy, { passive: true });
     const reveal = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -80,7 +74,6 @@ export function App({
       } else el.classList.add("seen");
     });
     return () => {
-      window.removeEventListener("scroll", spy);
       reveal.disconnect();
     };
   }, [path]);
@@ -102,12 +95,8 @@ export function App({
       const y = pop ? history.state?.y : undefined;
       function change() {
         flushSync(() => route(next));
-        const dest = y ?? (toWork ? workY() : 0);
         window.scrollTo({
-          top:
-            toWork && !pop
-              ? Math.max(0, dest - (innerWidth <= 800 ? 62 : 0))
-              : dest,
+          top: y ?? (toWork ? firstWork() : 0),
           behavior: same && !reduce() && !pop ? "smooth" : "instant",
         });
         if (!same) {
@@ -169,10 +158,7 @@ export function App({
           const body = (
             <>
               <div className="work-meta">
-                <h2>
-                  {w.title}
-                  <small>{w.year}</small>
-                </h2>
+                <h2>{w.title}</h2>
                 <div>
                   {w.category?.split(",").map((c, i) => (
                     <span key={i}>{c.trim()}</span>
@@ -181,7 +167,7 @@ export function App({
               </div>
               {cover && (
                 <div className="cover">
-                  <Asset base={base} m={{ src: cover, alt: w.title }} loop />
+                  <Asset base={base} m={{ src: cover, alt: "" }} loop />
                 </div>
               )}
             </>
@@ -271,9 +257,9 @@ export function App({
         </a>
         <nav aria-label="Main">
           {[
-            ["about", "/about"],
-            ["r&d", "/rd"],
             ["work", "/#work"],
+            ["r&d", "/rd"],
+            ["about", "/about"],
             ...works
               .filter((p) => p.page && p.nav && p.state !== "link")
               .map((p) => [p.title, "/work/" + p.slug]),
@@ -293,16 +279,12 @@ export function App({
       </header>
       <main tabIndex={-1} key={path}>
         {home && (
-          <section
-            className={"intro " + (s.hero === "art/f4.webp" ? "ink" : "")}
-          >
-            <div
-              className={
-                "drawing " + (s.hero === "art/hero.png" ? "original" : "")
-              }
-            >
-              <img alt="" src={base + s.hero} fetchPriority="high" />
-            </div>
+          <section className="intro">
+            {s.hero && (
+              <div className="drawing">
+                <img alt="" src={base + s.hero} fetchPriority="high" />
+              </div>
+            )}
             <div className="hello">
               <h1>{s.title}</h1>
               <p>{s.intro}</p>
