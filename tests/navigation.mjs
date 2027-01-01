@@ -27,11 +27,11 @@ try {
       };
       await p.goto(root);
       await current("work");
-      assert.deepEqual(await p.locator(".bounce").boundingBox(), {
-        x: 0,
-        y: 0,
-        ...p.viewportSize(),
-      });
+      const hero = await p.locator(".bounce").boundingBox();
+      assert.equal(hero.width, width);
+      assert(Math.abs(hero.height - (p.viewportSize().height * 2) / 3) < 0.1);
+      const cover = await p.locator(".tile").first().boundingBox();
+      assert(cover.y >= hero.height && cover.y < p.viewportSize().height * 0.8);
       await p.locator("nav a[href='/about']").click();
       await p.waitForSelector(".about");
       await current("about");

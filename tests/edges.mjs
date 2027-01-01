@@ -50,48 +50,108 @@ try {
             t = Math.min(t, y);
             b = Math.max(b, y + 1);
           }
-          return [l / w, r / w, t / h, b / h];
+          return { bounds: [l / w, r / w, t / h, b / h], w, h, a };
         });
+        const field = document.querySelector(".bounce").getBoundingClientRect();
+        const lines = [];
+        for (const node of document.querySelectorAll(".hello h1,.hello p")) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          lines.push(...range.getClientRects());
+        }
+        // Verify contact using actual decoded pixels in a 1px strip around each obstacle.
         function sample() {
-          let i = imgs.findIndex((el) => el.style.visibility === "visible");
-          if (i < 0) return;
-          {
-            const box = {
-              left: 0,
-              top: 0,
-              right: innerWidth,
-              bottom: innerHeight,
-            };
-            const e = imgs[i].getBoundingClientRect();
-            const [l, r, t, b] = areas[i];
-            const d = [
-              e.left + l * e.width - box.left,
-              box.right - e.left - r * e.width,
-              e.top + t * e.height - box.top,
-              box.bottom - e.top - b * e.height,
-            ];
-            if (window.edges.at(-1)?.[0] !== i)
-              window.edges.push([i, Math.min(...d), window.previous ?? 0]);
-            window.previous = Math.min(...d);
+          const i = imgs.findIndex((el) => el.style.visibility === "visible");
+          const {
+            bounds: [l, r, t, b],
+            w,
+            h,
+            a,
+          } = areas[i];
+          const e = imgs[i].getBoundingClientRect();
+          function touches(rect) {
+            const x1 = Math.max(
+              0,
+              Math.floor(((rect.left - 1 - e.left) * w) / e.width),
+            );
+            const x2 = Math.min(
+              w,
+              Math.ceil(((rect.right + 1 - e.left) * w) / e.width),
+            );
+            const y1 = Math.max(
+              0,
+              Math.floor(((rect.top - 1 - e.top) * h) / e.height),
+            );
+            const y2 = Math.min(
+              h,
+              Math.ceil(((rect.bottom + 1 - e.top) * h) / e.height),
+            );
+            for (let y = y1; y < y2; y++)
+              for (let x = x1; x < x2; x++)
+                if (a[(y * w + x) * 4 + 3] >= 64) return true;
+            return false;
           }
+          const wall = Math.min(
+            e.left + l * e.width - field.left,
+            field.right - e.left - r * e.width,
+            e.top + t * e.height - field.top,
+            field.bottom - e.top - b * e.height,
+          );
+          if (wall < -0.1) throw Error("Escaped field");
+          const contact = touches(
+            document.querySelector("header").getBoundingClientRect(),
+          )
+            ? "header"
+            : lines.some(touches)
+              ? "text"
+              : wall < 0.1
+                ? "edge"
+                : "none";
+          if (window.edges.at(-1)?.[0] !== i)
+            window.edges.push([i, window.previous || contact]);
+          window.previous = contact;
         }
         sample();
-        new MutationObserver(sample).observe(
-          document.querySelector(".bounce"),
-          { attributes: true, subtree: true },
-        );
+        // Advance the frame clock in fixed increments without changing the app.
+        window.framesToRun = [];
+        window.requestAnimationFrame = (fn) => window.framesToRun.push(fn);
+        window.advance = (start, n) => {
+          for (let j = start; j < start + n; j++) {
+            window.framesToRun.splice(0).forEach((fn) => fn(j * 32));
+            sample();
+          }
+        };
       });
       await p.emulateMedia({ reducedMotion: "no-preference" });
-      await p.waitForFunction(() => window.edges.length >= 7, null, {
-        timeout: 65000,
+      await p.waitForTimeout(120);
+      const data = await p.evaluate(() => {
+        window.advance(1, 1300);
+        return window.edges;
       });
-      const data = await p.evaluate(() => window.edges);
-      console.log(width, data);
+      console.log(width, data.slice(0, 10));
       assert.deepEqual(
         data.slice(0, 7).map((a) => a[0]),
         [0, 1, 2, 3, 4, 5, 0],
       );
-      assert(data.every((a) => Math.abs(a[1]) < 0.1 && Math.abs(a[2]) < 0.1));
+      assert(data.every((a) => a[1] !== "none"));
+      assert(data.some((a) => a[1] === "text"));
+      assert(data.some((a) => a[1] === "edge"));
+      if (width === 1440) {
+        const header = await p.locator("header").boundingBox();
+        await p.mouse.move(header.x + 15, header.y + 10);
+        await p.mouse.down();
+        await p.mouse.move(header.x + 15, 420, { steps: 10 });
+        await p.mouse.up();
+        await p.waitForTimeout(400);
+        assert((await p.locator("header").boundingBox()).y > 350);
+        const hits = await p.evaluate(() => {
+          const n = window.edges.length;
+          window.advance(1301, 1800);
+          return window.edges.slice(n).filter((a) => a[1] === "header").length;
+        });
+        console.log("Moved header contacts", hits);
+        assert(hits > 0);
+      }
     }),
   );
 } finally {

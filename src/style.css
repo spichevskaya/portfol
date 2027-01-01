@@ -951,8 +951,8 @@ header nav a span::before {
 }
 .intro {
   position: relative;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh * 2 / 3);
+  height: calc(100dvh * 2 / 3);
 }
 .hello {
   position: relative;
