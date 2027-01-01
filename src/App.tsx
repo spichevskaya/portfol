@@ -313,9 +313,6 @@ export function App({
         {about && (
           <section className="about">
             <h1 className="sr">About</h1>
-            <a className="return" href={base + "#work"}>
-              go back
-            </a>
             <p>{s.bio}</p>
             {!s.cv ? (
               <button className="cv" onClick={() => pending("CV")}>

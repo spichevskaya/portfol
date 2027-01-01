@@ -28,7 +28,7 @@ function artworkBounds(image: HTMLImageElement) {
       bottom = -1;
     for (let y = 0; y < h; y++) {
       for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) {
-        if (pixels[i] < 12) continue;
+        if (pixels[i] < 64) continue;
         left = Math.min(x, left);
         right = Math.max(x, right);
         top = Math.min(y, top);
@@ -74,6 +74,7 @@ export function Bounce({ files, base }: { files: string[]; base: string }) {
       last = 0,
       raf = 0,
       visible = false;
+    let contact: { hitX: boolean; hitY: boolean } | null = null;
     const paint = () =>
       (images[index].style.transform =
         "translate3d(" + (x - offsetX) + "px," + (y - offsetY) + "px,0)");
@@ -87,7 +88,10 @@ export function Bounce({ files, base }: { files: string[]; base: string }) {
         (img.naturalWidth * area.width) / (img.naturalHeight * area.height);
       const w = Math.min(
         width * (width <= 650 ? 0.52 : 0.234),
-        height * 0.52 * ratio,
+        Math.min(
+          height * 0.52,
+          width <= 650 ? 210 : Math.max(145, width * 0.145),
+        ) * ratio,
       );
       const fileWidth = w / area.width,
         fileHeight = w / ratio / area.height;
@@ -110,20 +114,9 @@ export function Bounce({ files, base }: { files: string[]; base: string }) {
       }
       const dt = last ? Math.min(time - last, 48) / 1000 : 0;
       last = time;
-      const step = dt * speed;
-      x += dx * step;
-      y += dy * step * 0.66;
-      const hitX = x < 0 || x > maxX,
-        hitY = y < 0 || y > maxY;
-      if (hitX || hitY) {
-        if (hitX) {
-          dx *= -1;
-          x = dx === 1 ? 0 : maxX;
-        }
-        if (hitY) {
-          dy *= -1;
-          y = dy === 1 ? 0 : maxY;
-        }
+      if (contact) {
+        const { hitX, hitY } = contact;
+        contact = null;
         for (let i = 1; i < images.length; i++) {
           const next = (index + i) % images.length;
           if (!bounds.has(images[next])) continue;
@@ -142,6 +135,26 @@ export function Bounce({ files, base }: { files: string[]; base: string }) {
           images[index].style.visibility = "visible";
           break;
         }
+        paint();
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      const step = dt * speed;
+      x += dx * step;
+      y += dy * step * 0.66;
+      const hitX = x < 0 || x > maxX,
+        hitY = y < 0 || y > maxY;
+      if (hitX || hitY) {
+        if (hitX) {
+          dx *= -1;
+          x = dx === 1 ? 0 : maxX;
+        }
+        if (hitY) {
+          dy *= -1;
+          y = dy === 1 ? 0 : maxY;
+        }
+        // Paint the outgoing silhouette flush to the edge for one frame.
+        contact = { hitX, hitY };
       }
       paint();
       raf = requestAnimationFrame(tick);
