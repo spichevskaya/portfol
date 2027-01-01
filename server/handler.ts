@@ -1,3 +1,4 @@
+import { catalogue } from "./catalogue";
 import {
   verify,
   randomBytes,
@@ -247,7 +248,7 @@ export async function handle(req: Request, db: Storage, ip = "local") {
     return json({ id, src: complete ? file : undefined });
   }
   const { v, tag } = await read("content"),
-    data: Data = migrate(v),
+    data: Data = catalogue(migrate(v)),
     live = visible(data, path);
   const published = path.startsWith("/media/")
     ? JSON.stringify({
@@ -339,7 +340,7 @@ export async function handle(req: Request, db: Storage, ip = "local") {
   if (path === "/api/content") {
     if (!post)
       return json({
-        data: v?.draft || data,
+        data: v?.draft ? catalogue(v.draft) : data,
         draft: !!v?.draft,
         tag,
         history: v?.history || [],

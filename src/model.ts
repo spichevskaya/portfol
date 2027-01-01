@@ -7,6 +7,7 @@ export type Media = {
   focus?: number;
 };
 export type Block = {
+  frame?: "wide" | "pair" | "tall" | "auto";
   hidden?: boolean;
   space?: number;
   dark?: boolean;
@@ -20,6 +21,7 @@ export type Entry = {
   slug: string;
   heading?: string;
   state?: "link" | "hidden" | "trash" | "draft" | "public";
+  format?: "wide" | "portrait" | "archive";
   page?: boolean;
   nav?: boolean;
   published: boolean;
@@ -39,6 +41,7 @@ export type Entry = {
 export type Site = {
   title: string;
   intro: string;
+  banners?: string[];
   hero: string;
   logo: string;
   icon: string;

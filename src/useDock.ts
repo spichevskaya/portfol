@@ -42,6 +42,7 @@ export function useDock(ref: RefObject<HTMLElement | null>) {
     function place(x: number, y: number) {
       bar.style.left = x + "px";
       bar.style.top = y + "px";
+      bar.style.setProperty("--dock-y", y + "px");
       bar.style.right = "auto";
     }
     function dock(animate = false) {

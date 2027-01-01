@@ -1,3 +1,4 @@
+import { Bounce } from "./Bounce";
 import { useDock } from "./useDock";
 import { Reel } from "./Reel";
 import { useEffect, useRef, useState } from "react";
@@ -129,7 +130,7 @@ export function App({
       if (project?.state === "link") return;
       e.preventDefault();
       const url = new URL(a.href);
-      if (project && url.hash === "#work" && history.state?.from === "/") {
+      if (!home && url.hash === "#work" && history.state?.from === "/") {
         history.back();
         return;
       }
@@ -149,33 +150,45 @@ export function App({
   function projectList() {
     return (
       <section id="work" aria-label="Work">
-        {list.map((w) => {
-          const cover = w.cover || w.blocks.flatMap((b) => b.media)[0]?.src;
-          const body = (
-            <>
-              <div className="work-meta">
-                <h2>{w.title}</h2>
-                <div>
-                  {w.category?.split(",").map((c, i) => (
-                    <span key={i}>{c.trim()}</span>
-                  ))}
-                </div>
-              </div>
-              {cover && (
-                <div className="cover">
-                  <Asset base={base} m={{ src: cover, alt: "" }} loop />
-                </div>
-              )}
-            </>
+        {[false, true].map((archive) => {
+          const items = list.filter(
+            (w) => (w.format === "archive") === archive,
           );
           return (
-            <article className="reveal" key={w.id}>
-              {w.blocks.length ? (
-                <a href={to("/work/" + w.slug)}>{body}</a>
-              ) : (
-                body
-              )}
-            </article>
+            items.length > 0 && (
+              <section
+                key={String(archive)}
+                className={archive ? "archive" : "featured"}
+              >
+                <h2>{archive ? "Archive" : "2026/7 works"}</h2>
+                <div className="catalog">
+                  {items.map((w, i) => {
+                    const src =
+                      w.cover || w.blocks.flatMap((b) => b.media)[0]?.src;
+                    return (
+                      <article key={w.id} className={w.format}>
+                        <a href={to("/work/" + w.slug)}>
+                          <div className="tile">
+                            {src && (
+                              <Asset
+                                base={base}
+                                m={{ src, alt: "" }}
+                                eager={!archive && i < 2}
+                                loop
+                              />
+                            )}
+                          </div>
+                          <div className="caption">
+                            <h3>{w.title}</h3>
+                            <span>{w.category}</span>
+                          </div>
+                        </a>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )
           );
         })}
       </section>
@@ -206,6 +219,7 @@ export function App({
           <div
             key={i}
             className="piece reveal"
+            data-frame={b.frame}
             style={{
               marginTop: b.space,
               background: b.dark ? "#1e201d" : undefined,
@@ -268,7 +282,7 @@ export function App({
                 active === name || path === url ? "page" : undefined
               }
             >
-              <span>{name}</span>
+              <span data-label={name}>{name}</span>
             </a>
           ))}
         </nav>
@@ -276,24 +290,21 @@ export function App({
       <main tabIndex={-1} key={path}>
         {home && (
           <section className="intro">
-            {s.hero && (
-              <div className="drawing">
-                <img alt="" src={base + s.hero} fetchPriority="high" />
-              </div>
-            )}
             <div className="hello">
-              <h1>{s.title}</h1>
+              <h1>
+                {s.title === "Yo, this is Sofi" ? (
+                  <img alt={s.title} src={base + "art/welcome.svg"} />
+                ) : (
+                  s.title
+                )}
+              </h1>
               <p>{s.intro}</p>
             </div>
-            {current && (
-              <a
-                href={base + "#work"}
-                className="down"
-                aria-label="View projects"
-              >
-                ↓
-              </a>
-            )}
+            <Bounce
+              key={JSON.stringify(s.banners)}
+              files={s.banners ?? []}
+              base={base}
+            />
           </section>
         )}
         {home && current && projectList()}
@@ -301,6 +312,10 @@ export function App({
         {about && (
           <section className="about">
             <h1 className="sr">About</h1>
+            <a className="return" href={base + "#work"}>
+              go back
+            </a>
+            <p>{s.bio}</p>
             {!s.cv ? (
               <button className="cv" onClick={() => pending("CV")}>
                 download CV
@@ -315,11 +330,13 @@ export function App({
                 download CV
               </a>
             )}
-            <p>{s.bio}</p>
           </section>
         )}
         {rd && (
           <section className="rd">
+            <a className="return" href={base + "#work"}>
+              go back
+            </a>
             <h1>{s.rd}</h1>
             <Reel
               items={studies.flatMap((e) => e.blocks.flatMap((b) => b.media))}

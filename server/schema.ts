@@ -20,6 +20,7 @@ const item = z.object({
   caption: text.optional(),
 });
 const block = z.object({
+  frame: z.enum(["wide", "pair", "tall", "auto"]).optional(),
   hidden: z.boolean().optional(),
   space: z.number().min(0).max(240).optional(),
   dark: z.boolean().optional(),
@@ -36,6 +37,7 @@ const entry = z.object({
     .max(120),
   heading: text.optional(),
   state: z.enum(["link", "hidden", "trash", "draft", "public"]).optional(),
+  format: z.enum(["wide", "portrait", "archive"]).optional(),
   page: z.boolean().optional(),
   nav: z.boolean().optional(),
   published: z.boolean(),
@@ -69,6 +71,7 @@ export const schema = z
     site: z.object({
       title,
       intro: text,
+      banners: z.array(img).max(50).optional(),
       hero: img.or(z.literal("")),
       logo: img,
       icon: img,

@@ -344,7 +344,10 @@ function Editor({
   refresh: () => void;
 }) {
   function field(
-    k: Exclude<keyof Entry, "blocks" | "published" | "state" | "nav" | "page">,
+    k: Exclude<
+      keyof Entry,
+      "blocks" | "published" | "state" | "nav" | "page" | "format"
+    >,
     label: string,
     multi = false,
   ) {
@@ -435,6 +438,23 @@ function Editor({
         />
       ) : (
         <>
+          {!rd && b.kind !== "slider" && (
+            <label>
+              Пропорции контейнера
+              <select
+                value={b.frame || "auto"}
+                onChange={(e) => {
+                  b.frame = e.target.value as Block["frame"];
+                  refresh();
+                }}
+              >
+                <option value="auto">По файлу</option>
+                <option value="wide">Широкий · 1698 × 956</option>
+                <option value="tall">Высокий · 1698 × 1418</option>
+                <option value="pair">Парный · 842 × 956</option>
+              </select>
+            </label>
+          )}
           <List
             values={b.media}
             set={(v) => {
@@ -553,6 +573,20 @@ function Editor({
           </details>
           <details>
             <summary>Обложка и поиск</summary>
+            <label>
+              Расположение и формат обложки
+              <select
+                value={p.format || "wide"}
+                onChange={(e) => {
+                  p.format = e.target.value as Entry["format"];
+                  refresh();
+                }}
+              >
+                <option value="wide">Работы · 842 × 545</option>
+                <option value="portrait">Работы · 841 × 806</option>
+                <option value="archive">Архив · 556 × 545</option>
+              </select>
+            </label>
             <p>
               Если обложка не задана, первой появится работа из верхнего блока.
             </p>
@@ -617,7 +651,7 @@ function Editor({
 }
 function Settings({ s, refresh }: { s: Site; refresh: () => void }) {
   const field = (
-    k: Exclude<keyof Site, "links">,
+    k: Exclude<keyof Site, "links" | "banners">,
     label: string,
     multi = false,
   ) => (
@@ -633,7 +667,7 @@ function Settings({ s, refresh }: { s: Site; refresh: () => void }) {
     />
   );
   const upload = (
-    k: Exclude<keyof Site, "links">,
+    k: Exclude<keyof Site, "links" | "banners">,
     label: string,
     accept = imageTypes,
   ) => (
@@ -663,7 +697,48 @@ function Settings({ s, refresh }: { s: Site; refresh: () => void }) {
     <>
       {field("title", "Приветствие")}
       {field("intro", "Текст первого экрана", true)}
-      {upload("hero", "Рисунок")}
+      <h3>Картинки на главной</h3>
+      <p>
+        При отскоке появится следующая картинка. Перетаскивайте файлы за ручку,
+        чтобы задать порядок. Для объектов без фона подойдут PNG и WebP.
+      </p>
+      <List
+        values={s.banners ?? []}
+        set={(v) => {
+          s.banners = v;
+          refresh();
+        }}
+      >
+        {(src, i) => (
+          <>
+            <Upload
+              label="Заменить картинку"
+              src={src}
+              accept={imageTypes}
+              change={(v) => {
+                s.banners![i] = v;
+                refresh();
+              }}
+            />
+            <button
+              onClick={() => {
+                s.banners!.splice(i, 1);
+                refresh();
+              }}
+            >
+              Убрать из анимации
+            </button>
+          </>
+        )}
+      </List>
+      <Upload
+        label="Добавить картинку"
+        accept={imageTypes}
+        change={(v) => {
+          s.banners = [...(s.banners ?? []), v];
+          refresh();
+        }}
+      />
       {field("rd", "Заголовок R&D")}
       {field("bio", "Биография", true)}
       {upload("cv", "Резюме", ".pdf")}

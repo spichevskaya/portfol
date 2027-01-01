@@ -129,3 +129,25 @@ assert.equal(migrated.works.length, 7);
 assert.equal(migrated.works.at(-1)?.id, "private");
 old.site.title = "Custom";
 assert.equal(migrate({ data: old }).works.length, 3);
+
+import { catalogue } from "../server/catalogue";
+import { initial } from "../server/seed";
+const fresh = catalogue(initial);
+assert.equal(fresh.works.length, 10);
+assert.equal(fresh.works.filter((w) => w.format === "archive").length, 6);
+for (const project of fresh.works.slice(1)) {
+  assert.deepEqual(
+    project.blocks.map((b) => b.frame),
+    fresh.works[0].blocks.map((b) => b.frame),
+  );
+  assert(
+    project.blocks.every((b) =>
+      b.media.every((m) => m.src.startsWith("art/gray")),
+    ),
+  );
+}
+fresh.site.banners = [];
+fresh.works.splice(1, 1);
+assert.deepEqual(catalogue(fresh).site.banners, []);
+assert.equal(catalogue(fresh).works.length, 9);
+console.log("Gallery, archive, empty templates and saved edits OK");

@@ -1,9 +1,10 @@
+import { catalogue } from "./catalogue";
 import { writeFileSync } from "node:fs";
 import { initial } from "./seed";
 import { schema } from "./schema";
 import { visible } from "../src/model";
 import { html } from "./render";
-const d = visible(schema.parse(initial));
+const d = visible(schema.parse(catalogue(initial)));
 for (const path of [
   "/",
   "/about",

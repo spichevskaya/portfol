@@ -73,11 +73,13 @@ async function test(engine) {
         checks.push([name, width, route]);
       };
       await check("home");
-      await p.locator(".down").click();
+      await p.locator('header a[href="/#work"]').click();
       await p.waitForFunction(() => scrollY > 0);
       await check("work");
-      assert.equal(await p.locator("#work a").count(), 6);
-      for (let i of width === 1440 ? [0, 1, 2, 3, 4, 5] : [0, 5]) {
+      assert.equal(await p.locator("#work a").count(), 10);
+      for (let i of width === 1440
+        ? Array.from({ length: 10 }, (_, i) => i)
+        : [0, 9]) {
         await p.locator("#work a").nth(i).click();
         await p.waitForSelector(".case");
         assert.equal(await p.locator(".piece").count(), 10);
@@ -88,6 +90,7 @@ async function test(engine) {
         await p.locator(".case h1 a").click();
         await p.waitForSelector("#work");
       }
+      await p.evaluate(() => scrollTo(0, 0));
       await p.locator('header a[href="/rd"]').click();
       await p.waitForSelector(".studies");
       await check("rd");
@@ -110,7 +113,11 @@ for (const engine of base.startsWith("https")
   ? [chromium]
   : [chromium, webkit, firefox])
   try {
-    await test(engine);
+    if (
+      !process.env.ENGINES ||
+      process.env.ENGINES.split(",").includes(engine.name())
+    )
+      await test(engine);
   } catch (e) {
     console.error(engine.name(), e);
     process.exitCode = 1;
