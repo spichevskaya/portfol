@@ -20,7 +20,7 @@ export function App({
 }) {
   const { site: s, works, studies } = data;
   const [path, route] = useState(initial);
-  useScreens(path);
+  const beginNavigation = useScreens(path);
   const { ok, project } = findPage(data, path),
     list = works.filter((w) => !w.page && w.state !== "link"),
     current = project || list[0];
@@ -88,6 +88,7 @@ export function App({
     const reduce = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 
     function navigate(url: URL, pop = false) {
+      beginNavigation();
       const next = "/" + url.pathname.slice(base.length).replace(/\/$/, "");
       const same = next === path;
       const toWork = url.hash === "#work";

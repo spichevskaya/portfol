@@ -922,7 +922,7 @@ header {
   transition: translate 320ms ease-in-out;
 }
 header.away:not(:has(:focus-visible)) {
-  translate: 0 calc(-100% - var(--dock-y, 16px) - env(safe-area-inset-top));
+  translate: var(--exit-right, calc(100% + env(safe-area-inset-right))) 0;
 }
 header nav a[aria-current] {
   text-decoration: none;
