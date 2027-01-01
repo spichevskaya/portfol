@@ -921,7 +921,7 @@ header nav a:hover,
 header {
   transition: translate 320ms ease-in-out;
 }
-header.away:not(:has(:focus-visible)) {
+header.away {
   translate: var(--exit-right, calc(100% + env(safe-area-inset-right))) 0;
 }
 header nav a[aria-current] {
@@ -980,6 +980,7 @@ header nav a span::before {
   white-space: pre-line;
 }
 .bounce {
+  overflow: clip;
   position: relative;
   flex: 1;
   min-height: 110px;

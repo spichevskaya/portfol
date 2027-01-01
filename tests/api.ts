@@ -146,6 +146,17 @@ for (const project of fresh.works.slice(1)) {
     ),
   );
 }
+assert.equal(fresh.site.banners?.length, 6);
+assert.deepEqual(
+  catalogue({
+    ...fresh,
+    site: {
+      ...fresh.site,
+      banners: ["art/pipe.webp", "art/f296.webp", "art/f298.webp"],
+    },
+  }).site.banners,
+  fresh.site.banners,
+);
 fresh.site.banners = [];
 fresh.works.splice(1, 1);
 assert.deepEqual(catalogue(fresh).site.banners, []);

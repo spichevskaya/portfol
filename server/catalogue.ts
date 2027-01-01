@@ -13,13 +13,32 @@ const grid = [
   ["aa-calendar", "AA calendar", "Print design", "c44"],
   ["japanese-remeniscences", "Japanese Remeniscences of AT", "Layout", "c38"],
 ];
+const objects = ["brass", "tea", "surface", "basket", "clogs", "pencil"].map(
+  (id, i) => ({
+    src: "art/" + id + ".webp",
+    name: ["Труба", "Daoshi", "Surface", "Корзина OKNO", "Сабо", "Пенал"][i],
+  }),
+);
+const previous = ["art/pipe.webp", "art/f296.webp", "art/f298.webp"];
 // Apply once, on read. A saved empty sequence is an explicit choice.
 export function catalogue(data: Data): Data {
-  if (data.site.banners !== undefined) return data;
-  const banners = data.site.hero
-    ? [data.site.hero]
-    : ["art/pipe.webp", "art/f296.webp", "art/f298.webp"];
-  const result = { ...data, site: { ...data.site, banners } };
+  const saved = data.site.banners;
+  if (
+    saved &&
+    (saved.length !== previous.length ||
+      saved.some((src, i) => src !== previous[i]))
+  )
+    return data;
+  const library = [...(data.library ?? [])];
+  for (const item of objects) {
+    if (!library.some((m) => m.src === item.src)) library.push(item);
+  }
+  const banners =
+    !saved && data.site.hero
+      ? [data.site.hero]
+      : objects.map((item) => item.src);
+  const result = { ...data, library, site: { ...data.site, banners } };
+  if (saved) return result;
   const known = initial.works;
   if (
     !known.every(
@@ -68,9 +87,8 @@ export function catalogue(data: Data): Data {
         : entry.blocks,
     });
   }
-  const library = [...(data.library ?? [])];
+
   for (const item of [
-    { src: banners[0], name: "Труба" },
     ...works.map((w) => ({ src: w.cover!, name: w.title })),
   ]) {
     if (!library.some((m) => m.src === item.src) && !item.src.includes("gray"))

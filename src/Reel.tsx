@@ -98,15 +98,15 @@ export function Reel({ items, base }: { items: Media[]; base: string }) {
       gesture = "spin";
       let last = performance.now();
       const start = at;
-      let rightward = 0;
+      let travel = 0;
       function advance(now: number) {
         const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
         speed = Math.min(19, speed + dt * 34);
         // Keep the travel below half a card per frame. Otherwise repeated
         // edges appear to run backwards on slower screens.
-        rightward += Math.min(0.38, speed * dt);
-        if (!motion.matches) draw(start - rightward, speed);
+        travel += Math.min(0.38, speed * dt);
+        if (!motion.matches) draw(start + travel, speed);
         frame = requestAnimationFrame(advance);
       }
       frame = requestAnimationFrame(advance);
@@ -146,8 +146,8 @@ export function Reel({ items, base }: { items: Media[]; base: string }) {
       if (gesture === "spin") {
         // Travel forwards through the seam to a uniformly chosen stopping slot.
         const winner = Math.floor(Math.random() * count);
-        const end = Math.floor(at - Math.max(1, speed * 0.32));
-        settle(end - wrap(end - winner, count), true);
+        const end = Math.ceil(at + Math.max(1, speed * 0.32));
+        settle(end + wrap(winner - end, count), true);
       } else if (gesture === "drag") {
         const delta = at - origin;
         const flick =

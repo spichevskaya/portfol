@@ -59,6 +59,24 @@ try {
       }
       await page.waitForTimeout(800);
     }
+    if (!mobile) {
+      await page.mouse.move(400, 400);
+      for (const sign of [1, -1]) {
+        for (let i = 0; i < 12; i++) {
+          await page.mouse.wheel(0, sign * 2);
+          await page.waitForTimeout(45);
+        }
+        await page.waitForTimeout(600);
+        const box = await bar.boundingBox();
+        console.log(
+          "slow wheel",
+          sign,
+          box.x,
+          await page.evaluate(() => scrollY),
+        );
+        assert(sign > 0 ? box.x >= width : box.x === initial.x);
+      }
+    }
     await manual(1);
     const hidden = await bar.boundingBox();
     assert(hidden.x >= width && hidden.y === initial.y, JSON.stringify(hidden));

@@ -6,9 +6,8 @@ export function firstWork() {
   return first ? first.getBoundingClientRect().top + scrollY : 0;
 }
 export function useScreens(path: string) {
-  const manual = useRef(false);
+  const navigating = useRef(true);
   useEffect(() => {
-    manual.current = false;
     const bar = document.querySelector("header")!;
     const motion = matchMedia(
       "(prefers-reduced-motion:no-preference) and (pointer:fine)",
@@ -27,12 +26,13 @@ export function useScreens(path: string) {
         });
     }
     let prev = scrollY;
-    // Navigation, history and layout shifts also fire scroll events.
+    // Ignore link jumps, including smooth Work navigation, until user input.
+    // Lenis can emit a separate scrollend for every small trackpad step.
     const listeners = new AbortController();
     const options = { passive: true, capture: true, signal: listeners.signal };
     function start() {
-      if (!manual.current) prev = scrollY;
-      manual.current = true;
+      if (navigating.current) prev = scrollY;
+      navigating.current = false;
     }
     window.addEventListener(
       "wheel",
@@ -41,27 +41,11 @@ export function useScreens(path: string) {
       },
       options,
     );
-    window.addEventListener(
-      "touchmove",
-      (e) => {
-        if (e.touches.length === 1) start();
-      },
-      options,
-    );
+    window.addEventListener("touchmove", start, options);
     window.addEventListener(
       "keydown",
       (e) => {
-        if (
-          [
-            "ArrowDown",
-            "ArrowUp",
-            "PageDown",
-            "PageUp",
-            "Home",
-            "End",
-            " ",
-          ].includes(e.key)
-        )
+        if (/^(ArrowDown|ArrowUp|PageDown|PageUp|Home|End| )$/.test(e.key))
           start();
       },
       options,
@@ -74,11 +58,9 @@ export function useScreens(path: string) {
       },
       options,
     );
-    window.addEventListener(
-      "scrollend",
-      () => {
-        manual.current = false;
-      },
+    bar.addEventListener(
+      "focusin",
+      () => bar.classList.remove("away"),
       options,
     );
     function scroll() {
@@ -86,15 +68,12 @@ export function useScreens(path: string) {
         0,
         Math.min(scrollY, document.documentElement.scrollHeight - innerHeight),
       );
-      if (!manual.current) {
-        prev = y;
-        return;
+      if (navigating.current || y <= 8) {
+        bar.classList.remove("away");
+      } else {
+        if (Math.abs(y - prev) < 3) return;
+        bar.classList.toggle("away", y > prev);
       }
-      if (y > 0 && Math.abs(y - prev) < 5) return;
-      bar.classList.toggle(
-        "away",
-        y > 12 && y > prev && !bar.matches(":active"),
-      );
       prev = y;
     }
     bar.classList.remove("away");
@@ -109,7 +88,7 @@ export function useScreens(path: string) {
     };
   }, [path]);
   return function beginNavigation() {
-    manual.current = false;
+    navigating.current = true;
     document.querySelector("header")?.classList.remove("away");
   };
 }
