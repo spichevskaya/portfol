@@ -158,9 +158,12 @@ export function Bounce({ files, base }: { files: string[]; base: string }) {
     });
     const ro = new ResizeObserver(measure);
     function ready(img: HTMLImageElement) {
-      if (!img.naturalWidth || bounds.has(img)) return;
+      if (!img.complete || !img.naturalWidth || bounds.has(img)) return;
       bounds.set(img, artworkBounds(img));
-      if (img === images[index]) measure();
+      if (img === images[index]) {
+        measure();
+        img.style.visibility = "visible";
+      }
     }
     function loaded(e: Event) {
       ready(e.currentTarget as HTMLImageElement);
@@ -191,7 +194,7 @@ export function Bounce({ files, base }: { files: string[]; base: string }) {
           alt=""
           src={base + src}
           fetchPriority={i ? "low" : "high"}
-          style={{ visibility: i ? "hidden" : "visible" }}
+          style={{ visibility: "hidden" }}
         />
       ))}
     </div>
